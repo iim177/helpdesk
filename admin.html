@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Admin Helpdesk IBIK</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    <style>
+        body { background-color: #f4f6f9; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        .login-card { max-width: 400px; margin: 100px auto; border-radius: 12px; border: none; box-shadow: 0 10px 25px rgba(0,0,0,0.1); }
+        .sidebar { min-height: 100vh; background-color: #1e293b; color: white; }
+        .sidebar a { color: #94a3b8; text-decoration: none; padding: 12px 20px; display: block; border-radius: 8px; margin-bottom: 5px; }
+        .sidebar a:hover, .sidebar a.active { background-color: #0f172a; color: white; }
+        .card-stat { border: none; border-radius: 10px; box-shadow: 0 4px 10px rgba(0,0,0,0.03); }
+        @media print {
+            .no-print { display: none !important; }
+            .sidebar { display: none !important; }
+            .main-content { width: 100% !important; margin: 0 !important; padding: 0 !important; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 1. HALAMAN LOGIN -->
+    <div id="section-login" class="container">
+        <div class="card login-card p-4">
+            <h3 class="fw-bold text-center text-primary mb-1">Admin Helpdesk IBIK</h3>
+            <p class="text-center text-muted small mb-4">Masuk untuk mengelola tiket & laporan</p>
+            
+            <form id="formLogin">
+                <div class="mb-3">
+                    <label class="form-label">Username</label>
+                    <input type="text" id="loginUser" class="form-control" required placeholder="Masukkan username">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Password</label>
+                    <input type="password" id="loginPass" class="form-control" required placeholder="******">
+                </div>
+                <button type="submit" class="btn btn-primary w-100 fw-bold">Login</button>
+            </form>
+            <div id="alertLogin" class="alert alert-danger mt-3 d-none"></div>
+        </div>
+    </div>
+
+    <!-- 2. LAYOUT DASHBOARD ADMIN -->
+    <div id="section-dashboard" class="d-none">
+        <div class="container-fluid">
+            <div class="row">
+                
+                <!-- SIDEBAR NAVIGASI -->
+                <div class="col-md-2 sidebar p-3 no-print">
+                    <h4 class="fw-bold text-center my-3 text-white">Admin Helpdesk IBIK</h4>
+                    <hr class="text-secondary">
+                    <div class="mb-4 text-center">
+                        <small class="text-muted d-block">Login Sebagai:</small>
+                        <span id="labelUser" class="fw-bold text-warning">Admin</span>
+                        <span id="labelRole" class="badge bg-info text-dark d-block mt-1">Role</span>
+                    </div>
+                    <nav>
+                        <a href="#" id="menuTiket" class="active" onclick="switchTab('tab-tiket')"><i class="bi bi-ticket-detailed me-2"></i> Kelola Tiket</a>
+                        <a href="#" id="menuLaporan" onclick="switchTab('tab-laporan')"><i class="bi bi-file-earmark-bar-graph me-2"></i> Laporan Tiket</a>
+                        <a href="#" id="menuMaster" class="d-none" onclick="switchTab('tab-master')"><i class="bi bi-gear me-2"></i> Tambah Unit & Staff</a>
+                        <a href="#" onclick="logout()" class="text-danger mt-5"><i class="bi bi-box-arrow-right me-2"></i> Logout</a>
+                    </nav>
+                </div>
+
+                <!-- KONTEN UTAMA -->
+                <div class="col-md-10 p-4 main-content">
+                    
+                    <!-- TAB 1: KELOLA TIKET -->
+                    <div id="tab-tiket">
+                        <div class="d-flex justify-content-between align-items-center mb-4">
+                            <h3 class="fw-bold">Daftar Tiket Masuk</h3>
+                        </div>
+
+                        <!-- FILTER BAR -->
+                        <div class="card p-3 mb-4 card-stat no-print">
+                            <div class="row g-3">
+                                <div class="col-md-4" id="containerFilterUnit">
+                                    <label class="form-label small text-muted">Filter Unit (Superadmin)</label>
+                                    <select id="filterUnitAdmin" class="form-select" onchange="loadTiketAdmin(1)">
+                                        <option value="null">-- Semua Unit --</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label small text-muted">Filter Status</label>
+                                    <select id="filterStatusAdmin" class="form-select" onchange="loadTiketAdmin(1)">
+                                        <option value="all">Semua Status</option>
+                                        <option value="open">Baru (Open)</option>
+                                        <option value="process">Sedang Diproses</option>
+                                        <option value="replied">Menunggu Balasan Mahasiswa</option>
+                                        <option value="closed">Selesai (Closed)</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- TABEL TIKET -->
+                        <div class="card card-stat">
+                            <div class="card-body p-0">
+                                <table class="table table-hover align-middle mb-0">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th>Nomor Tiket</th>
+                                            <th>Mahasiswa</th>
+                                            <th>Unit</th>
+                                            <th>Subjek</th>
+                                            <th>Status</th>
+                                            <th>Tanggal</th>
+                                            <th class="no-print">Aksi</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="tabelTiketBody"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                        
+                        <!-- PAGINASI TIKET -->
+                        <nav aria-label="Page navigation" class="mt-4 no-print">
+                            <ul class="pagination justify-content-center" id="paginationControls">
+                                <!-- Tombol paginasi akan di-generate oleh JS -->
+                            </ul>
+                        </nav>
+                    </div>
+
+                    <!-- TAB 2: LAPORAN TIKET -->
+                    <div id="tab-laporan" class="d-none">
+                        <div class="d-flex justify-content-between align-items-center mb-4">
+                            <h3 class="fw-bold">Laporan & Analitik Tiket</h3>
+                            <button class="btn btn-outline-dark no-print" onclick="window.print()"><i class="bi bi-printer me-2"></i> Cetak Laporan</button>
+                        </div>
+
+                        <!-- FILTER LAPORAN -->
+                        <div class="card p-3 mb-4 card-stat no-print">
+                            <div class="row g-3 align-items-end">
+                                <div class="col-md-3" id="containerReportUnit">
+                                    <label class="form-label small text-muted">Pilih Unit</label>
+                                    <select id="repUnit" class="form-select">
+                                        <option value="null">Semua Unit</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label small text-muted">Dari Tanggal</label>
+                                    <input type="date" id="repStartDate" class="form-control">
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label small text-muted">Sampai Tanggal</label>
+                                    <input type="date" id="repEndDate" class="form-control">
+                                </div>
+                                <div class="col-md-3">
+                                    <button class="btn btn-primary w-100" onclick="loadLaporan()"><i class="bi bi-filter me-1"></i> Tampilkan Laporan</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- KARTU STATISTIK -->
+                        <div class="row g-3 mb-4">
+                            <div class="col-md-3">
+                                <div class="card card-stat p-3 bg-primary text-white">
+                                    <h6>Total Tiket</h6>
+                                    <h2 id="statTotal" class="fw-bold mb-0">0</h2>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="card card-stat p-3 bg-danger text-white">
+                                    <h6>Baru (Open)</h6>
+                                    <h2 id="statOpen" class="fw-bold mb-0">0</h2>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="card card-stat p-3 bg-warning text-dark">
+                                    <h6>Sedang Diproses</h6>
+                                    <h2 id="statProcess" class="fw-bold mb-0">0</h2>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="card card-stat p-3 bg-success text-white">
+                                    <h6>Selesai (Closed)</h6>
+                                    <h2 id="statClosed" class="fw-bold mb-0">0</h2>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- TABEL DATA LAPORAN -->
+                        <div class="card card-stat">
+                            <div class="card-body">
+                                <h5 class="fw-bold mb-3">Detail Data Laporan</h5>
+                                <table class="table table-striped align-middle">
+                                    <thead>
+                                        <tr>
+                                            <th>Nomor</th>
+                                            <th>Mahasiswa</th>
+                                            <th>Unit</th>
+                                            <th>Subjek</th>
+                                            <th>Status</th>
+                                            <th>Tanggal Masuk</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="tabelLaporanBody"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- TAB 3: KHUSUS SUPERADMIN (TAMBAH UNIT & STAFF) -->
+                    <div id="tab-master" class="d-none">
+                        <h3 class="fw-bold mb-4">Kelola Master Data (Superadmin)</h3>
+                        
+                        <div class="row g-4">
+                            <!-- FORM 1: TAMBAH UNIT -->
+                            <div class="col-md-6">
+                                <div class="card card-stat p-4">
+                                    <h5 class="fw-bold text-primary mb-3"><i class="bi bi-building me-2"></i>Tambah Unit</h5>
+                                    <form id="formTambahUnit">
+                                        <div class="mb-3">
+                                            <label class="form-label">Nama Unit</label>
+                                            <input type="text" id="addNamaUnit" class="form-control" placeholder="Contoh: BAAK" required>
+                                        </div>
+                                        <div class="mb-3">
+                                            <label class="form-label">Kode Unit (Unik)</label>
+                                            <input type="text" id="addKodeUnit" class="form-control" placeholder="Contoh: BAAK" required>
+                                        </div>
+                                        <div class="mb-3">
+                                            <label class="form-label">Deskripsi</label>
+                                            <textarea id="addDeskripsiUnit" class="form-control" rows="2" placeholder="Deskripsi tugas unit..."></textarea>
+                                        </div>
+                                        <button type="submit" class="btn btn-primary fw-bold w-100">Simpan Unit Baru</button>
+                                    </form>
+                                    <div id="alertUnit" class="alert mt-3 d-none"></div>
+                                </div>
+                            </div>
+
+                            <!-- FORM 2: TAMBAH STAFF ADMIN UNIT -->
+                            <div class="col-md-6">
+                                <div class="card card-stat p-4">
+                                    <h5 class="fw-bold text-success mb-3"><i class="bi bi-person-plus me-2"></i>Tambah Staff Admin Unit</h5>
+                                    <form id="formTambahStaff">
+                                        <div class="mb-3">
+                                            <label class="form-label">Username Staff</label>
+                                            <input type="text" id="addStaffUser" class="form-control" placeholder="Contoh: admin_baak" required>
+                                        </div>
+                                        <div class="mb-3">
+                                            <label class="form-label">Password</label>
+                                            <input type="password" id="addStaffPass" class="form-control" placeholder="******" required>
+                                        </div>
+                                        <div class="mb-3">
+                                            <label class="form-label">Pilih Unit Tugas</label>
+                                            <select id="addStaffUnit" class="form-select" required>
+                                                <option value="" disabled selected>-- Pilih Unit --</option>
+                                            </select>
+                                        </div>
+                                        <button type="submit" class="btn btn-success fw-bold w-100">Daftarkan Staff Baru</button>
+                                    </form>
+                                    <div id="alertStaff" class="alert mt-3 d-none"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL DETAIL & BALAS TIKET -->
+    <div class="modal fade" id="modalDetail" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold">Detail Tiket: <span id="modNomor" class="text-primary"></span></h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <p class="mb-1"><strong>Mahasiswa:</strong> <span id="modNama"></span></p>
+                            <p class="mb-1"><strong>Email:</strong> <span id="modEmail"></span></p>
+                        </div>
+                        <div class="col-md-6">
+                            <p class="mb-1"><strong>Unit:</strong> <span id="modUnit"></span></p>
+                            <p class="mb-1"><strong>Subjek:</strong> <span id="modSubjek"></span></p>
+                        </div>
+                    </div>
+
+                    <h6 class="fw-bold mt-4">Riwayat Obrolan</h6>
+                    <div class="bg-light p-3 rounded mb-3" style="max-height: 250px; overflow-y: auto;">
+                        <div id="modPesanAwal" class="p-2 bg-white rounded border mb-2"></div>
+                        <div id="modPesanList"></div>
+                    </div>
+
+                    <hr>
+                    <h6 class="fw-bold">Respon Admin</h6>
+                    <div class="mb-3">
+                        <label class="form-label small">Ubah Status Tiket</label>
+                        <select id="modStatus" class="form-select">
+                            <option value="open">Baru (Open)</option>
+                            <option value="process">Sedang Diproses</option>
+                            <option value="replied">Menunggu Balasan Mahasiswa</option>
+                            <option value="closed">Selesai (Closed)</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small">Ketik Pesan Balasan</label>
+                        <textarea id="modBalasan" class="form-control" rows="3" placeholder="Tulis jawaban atau tindakan solusi di sini..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Tutup</button>
+                    <button type="button" class="btn btn-primary fw-bold" onclick="simpanResponAdmin()">Simpan Perubahan</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- JS Bootstrap & Script -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        const API_BASE = 'http://127.0.0.1:8000/api';
+        let currentTiketSelected = null;
+        let detailModalObj = null;
+        
+        // VARIABEL PAGINASI
+        let currentTicketPage = 1;
+        const limitPerPage = 10; // Sesuaikan dengan pengaturan pagination di Django Anda
+
+        // FUNGSI BANTUAN UNTUK MENGAMBIL HEADER JWT
+        function getAuthHeaders() {
+            const token = localStorage.getItem('adminToken');
+            return {
+                'Content-Type': 'application/json',
+                'Authorization': token ? `Bearer ${token}` : ''
+            };
+        }
+
+        // FUNGSI UNTUK HANDLE JIKA TOKEN EXPIRED/TIDAK VALID (LOGOUT OTOMATIS)
+        function handleUnauthorized(res) {
+            if (res.status === 401 || res.status === 403) {
+                alert("Sesi Anda telah habis. Silakan login kembali.");
+                logout();
+                return true;
+            }
+            return false;
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            detailModalObj = new bootstrap.Modal(document.getElementById('modalDetail'));
+            checkSession();
+        });
+
+        function checkSession() {
+            const token = localStorage.getItem('adminToken');
+            const user = localStorage.getItem('adminUser');
+            const role = localStorage.getItem('adminRole');
+
+            if (token && user && role) {
+                document.getElementById('section-login').classList.add('d-none');
+                document.getElementById('section-dashboard').classList.remove('d-none');
+                document.getElementById('labelUser').textContent = user;
+                document.getElementById('labelRole').textContent = role.toUpperCase();
+
+                if (role !== 'superadmin') {
+                    document.getElementById('containerFilterUnit').classList.add('d-none');
+                    document.getElementById('containerReportUnit').classList.add('d-none');
+                    document.getElementById('menuMaster').classList.add('d-none');
+                } else {
+                    document.getElementById('menuMaster').classList.remove('d-none');
+                    loadDropdownUnit();
+                }
+
+                loadTiketAdmin(1);
+            } else {
+                document.getElementById('section-login').classList.remove('d-none');
+                document.getElementById('section-dashboard').classList.add('d-none');
+            }
+        }
+
+        document.getElementById('formLogin').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const alertBox = document.getElementById('alertLogin');
+            const payload = {
+                username: document.getElementById('loginUser').value,
+                password: document.getElementById('loginPass').value
+            };
+
+            try {
+                const res = await fetch(`${API_BASE}/login/`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const data = await res.json();
+
+                if (res.ok) {
+                    localStorage.setItem('adminToken', data.access);
+                    localStorage.setItem('adminUser', data.username);
+                    localStorage.setItem('adminRole', data.peran);
+                    localStorage.setItem('adminUnitId', data.unit_id);
+                    checkSession();
+                } else {
+                    alertBox.textContent = data.error || "Login gagal!";
+                    alertBox.classList.remove('d-none');
+                }
+            } catch (err) {
+                alertBox.textContent = "Gagal terhubung ke backend!";
+                alertBox.classList.remove('d-none');
+            }
+        });
+
+        function logout() {
+            localStorage.removeItem('adminToken');
+            localStorage.removeItem('adminUser');
+            localStorage.removeItem('adminRole');
+            localStorage.removeItem('adminUnitId');
+            checkSession();
+        }
+
+        function switchTab(tabId) {
+            document.getElementById('tab-tiket').classList.add('d-none');
+            document.getElementById('tab-laporan').classList.add('d-none');
+            document.getElementById('tab-master').classList.add('d-none');
+            
+            document.getElementById('menuTiket').classList.remove('active');
+            document.getElementById('menuLaporan').classList.remove('active');
+            document.getElementById('menuMaster').classList.remove('active');
+
+            document.getElementById(tabId).classList.remove('d-none');
+            if (tabId === 'tab-tiket') {
+                document.getElementById('menuTiket').classList.add('active');
+                loadTiketAdmin(1);
+            } else if (tabId === 'tab-laporan') {
+                document.getElementById('menuLaporan').classList.add('active');
+                loadLaporan();
+            } else if (tabId === 'tab-master') {
+                document.getElementById('menuMaster').classList.add('active');
+                loadDropdownUnit();
+            }
+        }
+
+        async function loadDropdownUnit() {
+            const res = await fetch(`${API_BASE}/units/`); 
+            const units = await res.json();
+            
+            const filterSelect = document.getElementById('filterUnitAdmin');
+            const reportSelect = document.getElementById('repUnit');
+            const staffSelect = document.getElementById('addStaffUnit');
+
+            filterSelect.innerHTML = '<option value="null">-- Semua Unit --</option>';
+            reportSelect.innerHTML = '<option value="null">Semua Unit</option>';
+            staffSelect.innerHTML = '<option value="" disabled selected>-- Pilih Unit --</option>';
+
+            units.forEach(u => {
+                filterSelect.innerHTML += `<option value="${u.id}">${u.nama_unit}</option>`;
+                reportSelect.innerHTML += `<option value="${u.id}">${u.nama_unit}</option>`;
+                staffSelect.innerHTML += `<option value="${u.id}">${u.nama_unit} (${u.kode_unit})</option>`;
+            });
+        }
+
+        // MENGAMBIL TIKET DENGAN PARAMETER PAGE
+        async function loadTiketAdmin(page = 1) {
+            currentTicketPage = page;
+            const role = localStorage.getItem('adminRole');
+            let unitId = localStorage.getItem('adminUnitId');
+            
+            if (role === 'superadmin') {
+                unitId = document.getElementById('filterUnitAdmin').value;
+            }
+            const status = document.getElementById('filterStatusAdmin').value;
+
+            const res = await fetch(`${API_BASE}/admin/tickets/?unit_id=${unitId}&status=${status}&page=${page}`, {
+                headers: getAuthHeaders()
+            });
+
+            if (handleUnauthorized(res)) return;
+
+            const data = await res.json();
+            const tbody = document.getElementById('tabelTiketBody');
+            tbody.innerHTML = '';
+
+            // Menyesuaikan dengan format paginasi Django Rest Framework (DRF)
+            const tikets = data.results ? data.results : data;
+
+            if (tikets.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="7" class="text-center text-muted py-3">Tidak ada data tiket.</td></tr>`;
+                document.getElementById('paginationControls').innerHTML = '';
+                return;
+            }
+
+            tikets.forEach(t => {
+                tbody.innerHTML += `
+                    <tr>
+                        <td class="fw-bold">${t.nomor_tiket}</td>
+                        <td>${t.nama_mahasiswa}</td>
+                        <td><span class="badge bg-secondary">${t.unit_nama}</span></td>
+                        <td>${t.subjek}</td>
+                        <td>${getBadgeStatus(t.status)}</td>
+                        <td>${new Date(t.created_at).toLocaleDateString('id-ID')}</td>
+                        <td class="no-print">
+                            <button class="btn btn-sm btn-primary" onclick="bukaModalDetail('${t.nomor_tiket}')">Detail & Respon</button>
+                        </td>
+                    </tr>
+                `;
+            });
+
+            if (data.count !== undefined) {
+                const totalPages = Math.ceil(data.count / limitPerPage);
+                renderPagination(totalPages, currentTicketPage);
+            } else {
+                document.getElementById('paginationControls').innerHTML = '';
+            }
+        }
+
+        function renderPagination(totalPages, currentPage) {
+            const paginationUl = document.getElementById('paginationControls');
+            let html = '';
+
+            // Tombol Previous
+            html += `
+                <li class="page-item ${currentPage === 1 ? 'disabled' : ''}">
+                    <a class="page-link" href="#" onclick="event.preventDefault(); loadTiketAdmin(${currentPage - 1})">Prev</a>
+                </li>
+            `;
+
+            // Angka Halaman
+            for (let i = 1; i <= totalPages; i++) {
+                html += `
+                    <li class="page-item ${currentPage === i ? 'active' : ''}">
+                        <a class="page-link" href="#" onclick="event.preventDefault(); loadTiketAdmin(${i})">${i}</a>
+                    </li>
+                `;
+            }
+
+            // Tombol Next
+            html += `
+                <li class="page-item ${currentPage === totalPages || totalPages === 0 ? 'disabled' : ''}">
+                    <a class="page-link" href="#" onclick="event.preventDefault(); loadTiketAdmin(${currentPage + 1})">Next</a>
+                </li>
+            `;
+
+            paginationUl.innerHTML = html;
+        }
+
+        function getBadgeStatus(status) {
+            if(status === 'open') return `<span class="badge bg-danger">Baru</span>`;
+            if(status === 'process') return `<span class="badge bg-warning text-dark">Diproses</span>`;
+            if(status === 'replied') return `<span class="badge bg-info text-dark">Dibalas</span>`;
+            return `<span class="badge bg-success">Selesai</span>`;
+        }
+
+        async function bukaModalDetail(nomorTiket) {
+            currentTiketSelected = nomorTiket;
+            
+            const res = await fetch(`${API_BASE}/cek/${nomorTiket}/`);
+            const data = await res.json();
+
+            document.getElementById('modNomor').textContent = data.nomor_tiket;
+            document.getElementById('modNama').textContent = data.nama_mahasiswa;
+            document.getElementById('modEmail').textContent = data.email_mahasiswa;
+            document.getElementById('modUnit').textContent = data.unit_nama;
+            document.getElementById('modSubjek').textContent = data.subjek;
+            document.getElementById('modStatus').value = data.status;
+
+            document.getElementById('modPesanAwal').innerHTML = `
+                <small class="text-muted">Pesan Awal Mahasiswa:</small>
+                <p class="mb-0 fw-bold">${data.pesan_awal}</p>
+            `;
+
+            let balasanHTML = '';
+            if(data.pesan_list && data.pesan_list.length > 0) {
+                data.pesan_list.forEach(p => {
+                    const isAdmin = p.pengirim === 'admin';
+                    balasanHTML += `
+                        <div class="p-2 mb-2 rounded ${isAdmin ? 'bg-primary text-white ms-4' : 'bg-white border me-4'}">
+                            <small class="${isAdmin ? 'text-white-50' : 'text-muted'}">${isAdmin ? 'Admin Unit' : 'Mahasiswa'}:</small>
+                            <p class="mb-0">${p.pesan}</p>
+                        </div>
+                    `;
+                });
+            } else {
+                balasanHTML = '<em class="text-muted small">Belum ada riwayat pesan balasan.</em>';
+            }
+            document.getElementById('modPesanList').innerHTML = balasanHTML;
+            document.getElementById('modBalasan').value = '';
+
+            detailModalObj.show();
+        }
+
+        async function simpanResponAdmin() {
+            const statusBaru = document.getElementById('modStatus').value;
+            const pesan = document.getElementById('modBalasan').value.trim();
+
+            const payload = {
+                status: statusBaru,
+                pesan_balasan: pesan,
+                pengirim: 'admin'
+            };
+
+            const res = await fetch(`${API_BASE}/admin/tickets/${currentTiketSelected}/update/`, {
+                method: 'POST',
+                headers: getAuthHeaders(),
+                body: JSON.stringify(payload)
+            });
+
+            if (handleUnauthorized(res)) return;
+
+            if (res.ok) {
+                detailModalObj.hide();
+                loadTiketAdmin(currentTicketPage); // Muat ulang halaman saat ini setelah merespon
+            } else {
+                alert("Gagal memperbarui tiket!");
+            }
+        }
+
+        async function loadLaporan() {
+            const role = localStorage.getItem('adminRole');
+            let unitId = localStorage.getItem('adminUnitId');
+            if (role === 'superadmin') {
+                unitId = document.getElementById('repUnit').value;
+            }
+            const startDate = document.getElementById('repStartDate').value;
+            const endDate = document.getElementById('repEndDate').value;
+
+            const url = `${API_BASE}/admin/reports/?unit_id=${unitId}&start_date=${startDate}&end_date=${endDate}`;
+            
+            const res = await fetch(url, { headers: getAuthHeaders() });
+            
+            if (handleUnauthorized(res)) return;
+
+            const data = await res.json();
+
+            document.getElementById('statTotal').textContent = data.total;
+            document.getElementById('statOpen').textContent = data.open;
+            document.getElementById('statProcess').textContent = data.process;
+            document.getElementById('statClosed').textContent = data.closed;
+
+            const tbody = document.getElementById('tabelLaporanBody');
+            tbody.innerHTML = '';
+            data.data.forEach(t => {
+                tbody.innerHTML += `
+                    <tr>
+                        <td class="fw-bold">${t.nomor_tiket}</td>
+                        <td>${t.nama_mahasiswa}</td>
+                        <td>${t.unit_nama}</td>
+                        <td>${t.subjek}</td>
+                        <td>${getBadgeStatus(t.status)}</td>
+                        <td>${new Date(t.created_at).toLocaleDateString('id-ID')}</td>
+                    </tr>
+                `;
+            });
+        }
+
+        // SUBMIT TAMBAH UNIT BARU
+        document.getElementById('formTambahUnit').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const alertBox = document.getElementById('alertUnit');
+            const payload = {
+                nama_unit: document.getElementById('addNamaUnit').value,
+                kode_unit: document.getElementById('addKodeUnit').value,
+                deskripsi: document.getElementById('addDeskripsiUnit').value
+            };
+
+            const res = await fetch(`${API_BASE}/admin/units/add/`, {
+                method: 'POST',
+                headers: getAuthHeaders(),
+                body: JSON.stringify(payload)
+            });
+
+            if (handleUnauthorized(res)) return;
+
+            const data = await res.json();
+
+            if (res.ok) {
+                alertBox.className = "alert alert-success mt-3";
+                alertBox.textContent = data.message;
+                document.getElementById('formTambahUnit').reset();
+                loadDropdownUnit();
+            } else {
+                alertBox.className = "alert alert-danger mt-3";
+                alertBox.textContent = data.error || "Gagal menambah unit!";
+            }
+            alertBox.classList.remove('d-none');
+        });
+
+        // SUBMIT TAMBAH STAFF BARU
+        document.getElementById('formTambahStaff').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const alertBox = document.getElementById('alertStaff');
+            const payload = {
+                username: document.getElementById('addStaffUser').value,
+                password: document.getElementById('addStaffPass').value,
+                unit_id: document.getElementById('addStaffUnit').value
+            };
+
+            const res = await fetch(`${API_BASE}/admin/staff/add/`, {
+                method: 'POST',
+                headers: getAuthHeaders(),
+                body: JSON.stringify(payload)
+            });
+
+            if (handleUnauthorized(res)) return;
+
+            const data = await res.json();
+
+            if (res.ok) {
+                alertBox.className = "alert alert-success mt-3";
+                alertBox.textContent = data.message;
+                document.getElementById('formTambahStaff').reset();
+            } else {
+                alertBox.className = "alert alert-danger mt-3";
+                alertBox.textContent = data.error || "Gagal menambah staff!";
+            }
+            alertBox.classList.remove('d-none');
+        });
+    </script>
+</body>
+</html>

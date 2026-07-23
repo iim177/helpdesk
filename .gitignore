@@ -1,0 +1,10 @@
+# Python
+__pycache__/
+*.pyc
+venv/
+env/
+.env
+
+# Database (jika pakai SQLite lokal)
+db.sqlite3
+*.sqlite3

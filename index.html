@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Layanan Helpdesk IBIK</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    <style>
+        body { background-color: #f0f4f8; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; min-height: 100vh; display: flex; flex-direction: column; }
+        .header-banner { background-color: #0d6efd; color: white; padding: 40px 0; text-align: center; }
+        .card-menu { cursor: pointer; transition: 0.3s; border: none; border-radius: 10px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
+        .card-menu:hover { transform: translateY(-5px); box-shadow: 0 8px 15px rgba(0,0,0,0.1); }
+        .unit-card { background: #ffffff; padding: 15px 20px; display: flex; align-items: center; cursor: pointer; box-shadow: 0 2px 4px rgba(0,0,0,0.02); transition: all 0.2s; border: 1px solid #e2e8f0; margin-bottom: 15px; border-radius: 8px; }
+        .unit-card:hover { box-shadow: 0 4px 12px rgba(0,0,0,0.08); border-color: #2b5c8f; }
+        .icon-circle { background-color: #2b5c8f; color: white; width: 38px; height: 38px; border-radius: 50%; display: flex; justify-content: center; align-items: center; margin-right: 15px; font-size: 1.1rem; }
+        .unit-name { color: #2b5c8f; font-weight: 600; font-size: 1.1rem; }
+        .chat-box { max-height: 400px; overflow-y: auto; background: #f8f9fa; border-radius: 10px; padding: 15px; }
+        footer { margin-top: auto; }
+    </style>
+</head>
+<body>
+
+    <div class="header-banner mb-5">
+        <h1 class="fw-bold"><i class="bi bi-headset me-2"></i>Layanan Helpdesk IBIK</h1>
+        <p class="mb-0">Portal Utama Pengaduan & Layanan Mahasiswa IBIK</p>
+    </div>
+
+    <div class="container pb-5">
+        
+        <!-- SECTION 1: MENU UTAMA -->
+        <div id="section-menu" class="row justify-content-center g-4">
+            <div class="col-md-5">
+                <div class="card card-menu h-100 p-4 text-center" onclick="showSection('section-pilih-unit'); loadUnits();">
+                    <i class="bi bi-send-plus display-4 text-primary mb-3"></i>
+                    <h4 class="fw-bold">Buat Tiket Baru</h4>
+                    <p class="text-muted">Kirim pertanyaan atau pengaduan ke unit kampus terkait.</p>
+                </div>
+            </div>
+            <div class="col-md-5">
+                <div class="card card-menu h-100 p-4 text-center" onclick="showSection('section-cek-tiket')">
+                    <i class="bi bi-search display-4 text-success mb-3"></i>
+                    <h4 class="fw-bold">Cek Status Tiket</h4>
+                    <p class="text-muted">Pantau progress dan balas pesan dari admin.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- SECTION 2: PILIH UNIT -->
+        <div id="section-pilih-unit" class="d-none mx-auto" style="max-width: 800px;">
+            <button class="btn btn-secondary btn-sm mb-4" onclick="showSection('section-menu')"><i class="bi bi-arrow-left"></i> Kembali</button>
+            <h4 class="text-center fw-bold mb-4" style="color: #2b5c8f;">What can we help you with?</h4>
+            <div id="unitGrid" class="row"></div>
+        </div>
+
+        <!-- SECTION 3: FORM INPUT TIKET -->
+        <div id="section-form-tiket" class="d-none mx-auto" style="max-width: 650px;">
+            <button class="btn btn-secondary btn-sm mb-3" onclick="showSection('section-pilih-unit')"><i class="bi bi-arrow-left"></i> Kembali Pilih Unit</button>
+            <div class="card border-0 shadow-sm p-4">
+                <h5 class="fw-bold text-primary mb-1">Form Pengajuan Tiket</h5>
+                <p class="text-muted small mb-4">Unit Tujuan: <strong id="labelUnitTerpilih" class="text-dark"></strong></p>
+                
+                <form id="formSubmitTiket">
+                    <input type="hidden" id="inputUnitId" required>
+                    
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Nama Lengkap</label>
+                            <input type="text" id="inputNama" class="form-control" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">NPM / NIM</label>
+                            <input type="text" id="inputNim" class="form-control" required>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Email Mahasiswa</label>
+                        <input type="email" id="inputEmail" class="form-control" placeholder="nama@student.ibik.ac.id" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Subjek / Judul Tiket</label>
+                        <input type="text" id="inputSubjek" class="form-control" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Jelaskan Detail Kendala Anda</label>
+                        <textarea id="inputPesan" class="form-control" rows="4" required></textarea>
+                    </div>
+                    <div class="mb-4">
+                        <label class="form-label">Lampiran Bukti (Opsional)</label>
+                        <input type="file" id="inputLampiran" class="form-control" accept=".jpg,.jpeg,.png,.pdf">
+                        <small class="text-muted d-block mt-1">Format didukung: JPG, JPEG, PNG (Screenshot), atau PDF.</small>
+                    </div>
+
+                    <!-- BLOK CAPTCHA KEAMANAN -->
+                    <div class="mb-4 p-3 bg-light rounded border">
+                        <label class="form-label fw-bold small text-muted"><i class="bi bi-shield-check me-1"></i> Verifikasi Keamanan (Anti-Spam)</label>
+                        <div class="d-flex align-items-center mb-2">
+                            <span id="captchaQuestion" class="fw-bold fs-5 me-2 bg-white px-3 py-1 rounded border text-primary"></span>
+                            <button type="button" class="btn btn-sm btn-outline-secondary" onclick="generateCaptcha()" title="Acak Soal"><i class="bi bi-arrow-clockwise"></i></button>
+                        </div>
+                        <input type="number" id="inputCaptcha" class="form-control" placeholder="Masukkan hasil penjumlahan di atas" required>
+                    </div>
+                    <!-- AKHIR BLOK CAPTCHA -->
+
+                    <button type="submit" class="btn btn-primary w-100 fw-bold py-2">Kirim Tiket Sekarang</button>
+                </form>
+                <div id="alertSubmit" class="alert mt-3 d-none"></div>
+            </div>
+        </div>
+
+        <!-- SECTION 4: CEK TIKET -->
+        <div id="section-cek-tiket" class="d-none mx-auto" style="max-width: 600px;">
+            <button class="btn btn-secondary btn-sm mb-4" onclick="showSection('section-menu')"><i class="bi bi-arrow-left"></i> Kembali</button>
+            <div class="card border-0 shadow-sm p-4 text-center">
+                <h4 class="fw-bold mb-3">Lacak Tiket Anda</h4>
+                <p class="text-muted small">Masukkan nomor resi tiket yang Anda dapatkan saat pengajuan.</p>
+                <form id="formCekTiket" class="d-flex justify-content-center mt-2">
+                    <input type="text" id="inputCekNomor" class="form-control w-75 me-2" placeholder="Contoh: TKT-A1B2C3D4" required>
+                    <button type="submit" class="btn btn-success"><i class="bi bi-search"></i> Cek</button>
+                </form>
+                <div id="alertCek" class="alert mt-3 d-none"></div>
+            </div>
+        </div>
+
+        <!-- SECTION 5: HASIL CEK TIKET -->
+        <div id="section-hasil-tiket" class="d-none mx-auto" style="max-width: 800px;">
+            <button class="btn btn-secondary btn-sm mb-4" onclick="showSection('section-cek-tiket')"><i class="bi bi-arrow-left"></i> Pencarian Lain</button>
+            
+            <div class="card border-0 shadow-sm p-4 mb-4 border-top border-primary border-4">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="fw-bold mb-0">Tiket: <span id="resNomor" class="text-primary"></span></h5>
+                    <span id="resStatus" class="badge bg-secondary fs-6"></span>
+                </div>
+                <div class="row text-muted small mb-2">
+                    <div class="col-sm-6">
+                        <p class="mb-1"><strong>Nama:</strong> <span id="resNama"></span></p>
+                        <p class="mb-1"><strong>Unit:</strong> <span id="resUnit"></span></p>
+                    </div>
+                    <div class="col-sm-6 text-sm-end">
+                        <p class="mb-1"><strong>Subjek:</strong> <span id="resSubjek"></span></p>
+                        <p class="mb-1"><strong>Tanggal:</strong> <span id="resTanggal"></span></p>
+                    </div>
+                </div>
+                <hr>
+                <div class="bg-light p-3 rounded">
+                    <p class="small text-muted mb-1">Pesan Awal Anda:</p>
+                    <p class="mb-2 fw-medium" id="resPesanAwal"></p>
+                    <div id="resLampiranAwal"></div>
+                </div>
+            </div>
+
+            <div class="card border-0 shadow-sm p-4">
+                <h6 class="fw-bold mb-3"><i class="bi bi-chat-dots me-2"></i>Riwayat Balasan</h6>
+                <div id="chatBox" class="chat-box mb-3"></div>
+
+                <form id="formBalasMahasiswa" class="d-none">
+                    <div class="mb-2">
+                        <input type="text" id="inputBalasanMhs" class="form-control" placeholder="Tulis balasan Anda...">
+                    </div>
+                    <div class="input-group">
+                        <input type="file" id="inputLampiranBalasan" class="form-control" accept=".jpg,.jpeg,.png,.pdf">
+                        <button class="btn btn-primary" type="submit"><i class="bi bi-send me-1"></i> Kirim Balasan</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- FOOTER -->
+    <footer class="py-3 text-center bg-dark text-white-50">
+        <div class="container">
+            <small>&copy; Layanan Helpdesk IBIK - Institut Bisnis dan Informatika Kesatuan</small>
+        </div>
+    </footer>
+
+    <!-- Bootstrap JS Bundle -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+        const API_BASE = 'http://127.0.0.1:8000/api';
+        let currentTiketNumber = null;
+        
+        // Variabel untuk CAPTCHA
+        let num1 = 0;
+        let num2 = 0;
+        let captchaAnswer = 0;
+
+        function showSection(sectionId) {
+            document.getElementById('section-menu').classList.add('d-none');
+            document.getElementById('section-pilih-unit').classList.add('d-none');
+            document.getElementById('section-form-tiket').classList.add('d-none');
+            document.getElementById('section-cek-tiket').classList.add('d-none');
+            document.getElementById('section-hasil-tiket').classList.add('d-none');
+            document.getElementById(sectionId).classList.remove('d-none');
+        }
+
+        // Fungsi Generate CAPTCHA
+        function generateCaptcha() {
+            num1 = Math.floor(Math.random() * 10) + 1; // Angka 1-10
+            num2 = Math.floor(Math.random() * 10) + 1; // Angka 1-10
+            captchaAnswer = num1 + num2;
+            
+            const captchaEl = document.getElementById('captchaQuestion');
+            if (captchaEl) {
+                captchaEl.textContent = `${num1} + ${num2} = ?`;
+            }
+            const inputEl = document.getElementById('inputCaptcha');
+            if (inputEl) {
+                inputEl.value = '';
+            }
+        }
+
+        // Init CAPTCHA saat load halaman
+        document.addEventListener('DOMContentLoaded', () => {
+            generateCaptcha();
+        });
+
+        async function loadUnits() {
+            try {
+                const res = await fetch(`${API_BASE}/units/`);
+                const units = await res.json();
+                const grid = document.getElementById('unitGrid');
+                grid.innerHTML = '';
+                
+                if (units.length === 0) {
+                    grid.innerHTML = '<div class="col-12 text-center text-muted">Belum ada unit layanan yang tersedia.</div>';
+                    return;
+                }
+
+                units.forEach(u => {
+                    grid.innerHTML += `
+                        <div class="col-md-6">
+                            <div class="unit-card" onclick="pilihUnitForm(${u.id}, '${u.nama_unit}')">
+                                <div class="icon-circle"><i class="bi bi-chevron-right"></i></div>
+                                <div class="unit-name">${u.nama_unit}</div>
+                            </div>
+                        </div>
+                    `;
+                });
+            } catch (err) {
+                console.error("Gagal memuat unit:", err);
+                document.getElementById('unitGrid').innerHTML = '<div class="col-12 text-center text-danger">Gagal terhubung ke server backend untuk memuat unit.</div>';
+            }
+        }
+
+        function pilihUnitForm(unitId, unitName) {
+            document.getElementById('inputUnitId').value = unitId;
+            document.getElementById('labelUnitTerpilih').textContent = unitName;
+            generateCaptcha(); // Refresh CAPTCHA tiap buka form
+            showSection('section-form-tiket');
+        }
+
+        // SUBMIT TIKET DENGAN FORMDATA (MENDUKUNG FILE UPLOAD) & VALIDASI CAPTCHA
+        document.getElementById('formSubmitTiket').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const alertBox = document.getElementById('alertSubmit');
+            const userCaptcha = parseInt(document.getElementById('inputCaptcha').value);
+
+            // Validasi CAPTCHA
+            if (userCaptcha !== captchaAnswer) {
+                alertBox.className = 'alert alert-danger mt-3';
+                alertBox.innerHTML = '<i class="bi bi-exclamation-triangle-fill me-2"></i> Jawaban verifikasi keamanan (CAPTCHA) salah! Silakan coba lagi.';
+                alertBox.classList.remove('d-none');
+                generateCaptcha(); 
+                return;
+            }
+
+            const submitBtn = e.target.querySelector('button[type="submit"]');
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Mengirim...';
+
+            const formData = new FormData();
+            formData.append('unit', document.getElementById('inputUnitId').value);
+            formData.append('nama_mahasiswa', document.getElementById('inputNama').value);
+            formData.append('nim', document.getElementById('inputNim').value);
+            formData.append('email_mahasiswa', document.getElementById('inputEmail').value);
+            formData.append('subjek', document.getElementById('inputSubjek').value);
+            formData.append('pesan_awal', document.getElementById('inputPesan').value);
+            
+            const fileInput = document.getElementById('inputLampiran');
+            if (fileInput.files[0]) {
+                formData.append('lampiran', fileInput.files[0]);
+            }
+
+            try {
+                const res = await fetch(`${API_BASE}/submit/`, {
+                    method: 'POST',
+                    body: formData
+                });
+                const data = await res.json();
+
+                if (res.ok) {
+                    alertBox.className = 'alert alert-success mt-3';
+                    alertBox.innerHTML = `<strong>Berhasil!</strong> Tiket Anda dibuat.<br>Nomor Resi: <strong class="fs-5">${data.nomor_tiket}</strong>`;
+                    document.getElementById('formSubmitTiket').reset();
+                    generateCaptcha();
+                } else {
+                    alertBox.className = 'alert alert-danger mt-3';
+                    alertBox.textContent = data.error || 'Gagal membuat tiket.';
+                    generateCaptcha();
+                }
+            } catch (err) {
+                alertBox.className = 'alert alert-danger mt-3';
+                alertBox.textContent = 'Gangguan server.';
+                generateCaptcha();
+            }
+            
+            alertBox.classList.remove('d-none');
+            submitBtn.disabled = false;
+            submitBtn.textContent = 'Kirim Tiket Sekarang';
+        });
+
+        // CEK STATUS TIKET
+        document.getElementById('formCekTiket').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const nomor = document.getElementById('inputCekNomor').value.trim();
+            const alertBox = document.getElementById('alertCek');
+            alertBox.classList.add('d-none');
+            
+            try {
+                const res = await fetch(`${API_BASE}/cek/${nomor}/`);
+                if (res.ok) {
+                    const data = await res.json();
+                    renderHasilTiket(data);
+                } else {
+                    alertBox.className = 'alert alert-danger mt-3';
+                    alertBox.textContent = 'Nomor tiket tidak ditemukan!';
+                    alertBox.classList.remove('d-none');
+                }
+            } catch (err) {
+                alertBox.className = 'alert alert-danger mt-3';
+                alertBox.textContent = 'Gangguan server.';
+                alertBox.classList.remove('d-none');
+            }
+        });
+
+        function renderHasilTiket(data) {
+            currentTiketNumber = data.nomor_tiket;
+            showSection('section-hasil-tiket');
+
+            document.getElementById('resNomor').textContent = data.nomor_tiket;
+            document.getElementById('resNama').textContent = data.nama_mahasiswa;
+            document.getElementById('resUnit').textContent = data.unit_nama || data.unit;
+            document.getElementById('resSubjek').textContent = data.subjek;
+            document.getElementById('resTanggal').textContent = data.created_at ? new Date(data.created_at).toLocaleDateString('id-ID') : '-';
+            document.getElementById('resPesanAwal').textContent = data.pesan_awal;
+
+            const lampiranAwalBox = document.getElementById('resLampiranAwal');
+            if (data.lampiran_url) {
+                lampiranAwalBox.innerHTML = `<a href="${data.lampiran_url}" target="_blank" class="btn btn-sm btn-outline-primary mt-1"><i class="bi bi-paperclip me-1"></i> Lihat Bukti Lampiran Awal</a>`;
+            } else {
+                lampiranAwalBox.innerHTML = '';
+            }
+
+            const badge = document.getElementById('resStatus');
+            if (data.status === 'open') { badge.className = 'badge bg-danger'; badge.textContent = 'Baru'; }
+            else if (data.status === 'process') { badge.className = 'badge bg-warning text-dark'; badge.textContent = 'Diproses'; }
+            else if (data.status === 'replied') { badge.className = 'badge bg-info text-dark'; badge.textContent = 'Dibalas Admin'; }
+            else { badge.className = 'badge bg-success'; badge.textContent = 'Selesai (Closed)'; }
+
+            const chatBox = document.getElementById('chatBox');
+            chatBox.innerHTML = '';
+            
+            if (!data.pesan_list || data.pesan_list.length === 0) {
+                chatBox.innerHTML = '<p class="text-center text-muted small my-3">Belum ada balasan dari Admin.</p>';
+            } else {
+                data.pesan_list.forEach(p => {
+                    const isMhs = p.pengirim === 'mahasiswa';
+                    let linkFile = p.lampiran_url ? `<div class="mt-2"><a href="${p.lampiran_url}" target="_blank" class="btn btn-sm ${isMhs ? 'btn-light text-primary' : 'btn-outline-primary'}"><i class="bi bi-file-earmark-arrow-down me-1"></i> Lihat Lampiran File</a></div>` : '';
+
+                    chatBox.innerHTML += `
+                        <div class="d-flex flex-column ${isMhs ? 'align-items-end' : 'align-items-start'} mb-3">
+                            <small class="text-muted mb-1">${isMhs ? 'Anda' : 'Admin Unit'}</small>
+                            <div class="p-2 px-3 rounded shadow-sm ${isMhs ? 'bg-primary text-white' : 'bg-white border'}" style="max-width: 80%;">
+                                ${p.pesan || ''}
+                                ${linkFile}
+                            </div>
+                        </div>
+                    `;
+                });
+                chatBox.scrollTop = chatBox.scrollHeight;
+            }
+
+            const formBalas = document.getElementById('formBalasMahasiswa');
+            if (data.status === 'closed') {
+                formBalas.classList.add('d-none');
+            } else {
+                formBalas.classList.remove('d-none');
+            }
+        }
+
+        // BALAS PESAN TIKET
+        document.getElementById('formBalasMahasiswa').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const pesanInput = document.getElementById('inputBalasanMhs');
+            const fileInput = document.getElementById('inputLampiranBalasan');
+
+            if (!pesanInput.value.trim() && !fileInput.files[0]) {
+                alert("Tulis pesan atau pilih lampiran terlebih dahulu!");
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('pesan_balasan', pesanInput.value);
+            formData.append('pengirim', 'mahasiswa');
+            if (fileInput.files[0]) {
+                formData.append('lampiran', fileInput.files[0]);
+            }
+
+            try {
+                await fetch(`${API_BASE}/tickets/${currentTiketNumber}/reply/`, {
+                    method: 'POST',
+                    body: formData
+                });
+
+                pesanInput.value = '';
+                fileInput.value = '';
+                
+                // Refresh data tiket
+                const res = await fetch(`${API_BASE}/cek/${currentTiketNumber}/`);
+                const data = await res.json();
+                renderHasilTiket(data);
+            } catch (err) {
+                alert("Gagal mengirim balasan!");
+            }
+        });
+    </script>
+</body>
+</html>
